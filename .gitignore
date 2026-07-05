@@ -1,0 +1,6 @@
+counts/*
+!counts/.gitkeep
+place/*
+!place/.gitkeep
+guestbook/*
+!guestbook/.gitkeep
