@@ -40,5 +40,15 @@ env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=POST QUERY_STRING="name=M
 wait
 env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="" ./cgi-bin/guestbook.awk | grep -q "one"
 env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="" ./cgi-bin/guestbook.awk | grep -q "two"
+for n in 001 002 003 004 005 006 007 008 009 010 011 012 013 014 015 016 017 018 019 020 021 022 023 024 025; do
+  env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=POST QUERY_STRING="name=T&message=m$n" ./cgi-bin/guestbook.awk >/dev/null
+done
+env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="" ./cgi-bin/guestbook.awk | grep -q "m025"
+if env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="" ./cgi-bin/guestbook.awk | grep -q "m001"; then
+  exit 1
+fi
+env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="full=1" ./cgi-bin/guestbook.awk | grep -q "<!doctype html>"
+env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="full=1" ./cgi-bin/guestbook.awk | grep -q "m001"
+env GUESTBOOK_DATA_DIR="$guestbook_dir" REQUEST_METHOD=GET QUERY_STRING="full=1" ./cgi-bin/guestbook.awk | grep -q "m025"
 
 echo "ok"

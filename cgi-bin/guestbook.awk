@@ -39,11 +39,15 @@ BEGIN {
     close(file)
   }
 
+  full = method == "GET" && query_value(ENVIRON["QUERY_STRING"], "full") == "1"
+  load_entries()
+  release_lock(lock)
+
   print "Content-Type: text/html; charset=utf-8"
   print "Cache-Control: no-cache"
   print ""
-  entries()
-  release_lock(lock)
+  if (full) full_page()
+  else entries(20)
 }
 
 function query_value(qs, name, parts, pair, n, i, eq, k) {
@@ -150,19 +154,37 @@ function server_error(message) {
   print message
 }
 
-function entries(    line, rows, n, i, start, cols, date, message) {
-  while ((getline line < file) > 0) rows[++n] = line
+function load_entries(    line) {
+  while ((getline line < file) > 0) rows[++row_count] = line
   close(file)
+}
 
-  if (!n) {
+function full_page() {
+  print "<!doctype html>"
+  print "<html lang=\"en\">"
+  print "<head>"
+  print "<meta charset=\"utf-8\">"
+  print "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+  print "<title>guestbook.awk</title>"
+  print "<style>body{max-width:720px;margin:40px auto;padding:0 16px;font-family:system-ui,sans-serif;line-height:1.4}li{margin-bottom:6px}time{color:#555}</style>"
+  print "</head>"
+  print "<body>"
+  print "<h1>guestbook.awk</h1>"
+  entries(0)
+  print "</body>"
+  print "</html>"
+}
+
+function entries(limit,    i, start, cols, date, message) {
+  if (!row_count) {
     print "<p class=\"empty\">No entries yet.</p>"
     return
   }
 
-  start = n - 19
+  start = limit ? row_count - limit + 1 : 1
   if (start < 1) start = 1
   print "<ol class=\"guestbook-entries\" reversed>"
-  for (i = n; i >= start; i--) {
+  for (i = row_count; i >= start; i--) {
     split(rows[i], cols, "\t")
     date = cols[2]
     message = cols[3]
