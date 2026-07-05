@@ -27,7 +27,7 @@ BEGIN {
     }
 
     if (method == "POST") {
-        parsed = parse_update(read_body())
+        parsed = parse_update(qs)
         if (parsed != 1) {
             bad_request()
             exit
@@ -202,11 +202,6 @@ function has_name(qs, key,    n, i, part, eq, k) {
         if (k == key) return 1
     }
     return 0
-}
-
-function read_body(    line, body) {
-    while ((getline line) > 0) body = body (body == "" ? "" : "\n") line
-    return body
 }
 
 function url_decode(s, i, out, ch, h, n) {

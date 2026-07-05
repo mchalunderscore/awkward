@@ -206,9 +206,9 @@
     async function placePixel(x, y, c) {
       placeStatus.textContent = "Placing";
       try {
-        await requireOk(await fetch("/cgi-bin/place.awk", {
+        const params = new URLSearchParams({ x, y, c });
+        await requireOk(await fetch(`/cgi-bin/place.awk?${params}`, {
           method: "POST",
-          body: new URLSearchParams({ x, y, c }),
           cache: "no-store"
         }));
         await loadPlaceBoard();
@@ -258,9 +258,9 @@
       }
       guestbookStatus.textContent = "Signing";
       try {
-        await requireOk(await fetch("/cgi-bin/guestbook.awk", {
+        const params = new URLSearchParams({ name, date, message });
+        await requireOk(await fetch(`/cgi-bin/guestbook.awk?${params}`, {
           method: "POST",
-          body: new URLSearchParams({ name, date, message }),
           cache: "no-store"
         }));
         document.getElementById("guestbook-message").value = "";

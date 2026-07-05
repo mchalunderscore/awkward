@@ -23,10 +23,10 @@ BEGIN {
   }
 
   if (method == "POST") {
-    body = read_body()
-    name = clean(query_value(body, "name"), 40)
-    date = clean(query_value(body, "date"), 10)
-    message = clean(query_value(body, "message"), 240)
+    qs = ENVIRON["QUERY_STRING"]
+    name = clean(query_value(qs, "name"), 40)
+    date = clean(query_value(qs, "date"), 10)
+    message = clean(query_value(qs, "message"), 240)
 
     if (message == "") {
       release_lock(lock)
@@ -54,11 +54,6 @@ function query_value(qs, name, parts, pair, n, i, eq, k) {
     if (k == name) return url_decode(eq ? substr(parts[i], eq + 1) : "")
   }
   return ""
-}
-
-function read_body(    line, body) {
-  while ((getline line) > 0) body = body (body == "" ? "" : "\n") line
-  return body
 }
 
 function url_decode(s, i, out, ch, h, n) {
