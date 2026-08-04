@@ -1,0 +1,89 @@
+#!/bin/sh
+set -u
+
+cgi_error() {
+  status=$1
+  message=$2
+  printf 'Status: %s\n' "$status"
+  printf 'Content-Type: text/plain; charset=utf-8\n'
+  printf '\n'
+  printf '%s\n' "$message"
+}
+
+busy() {
+  printf 'Status: 503 Service Unavailable\n'
+  printf 'Retry-After: 1\n'
+  printf 'Content-Type: text/plain; charset=utf-8\n'
+  printf '\n'
+  printf 'busy\n'
+}
+
+if [ "$#" -ne 2 ]; then
+  cgi_error "500 Internal Server Error" "lock launcher misconfigured"
+  exit 0
+fi
+
+lock=$1
+script=$2
+timeout=${AWKWARD_LOCK_TIMEOUT:-3}
+
+case "$timeout" in
+  ''|*[!0-9]*)
+    cgi_error "500 Internal Server Error" "invalid lock timeout"
+    exit 0
+    ;;
+esac
+
+lock_dir=${lock%/*}
+if [ "$lock_dir" != "$lock" ] && ! mkdir -p "$lock_dir" 2>/dev/null; then
+  cgi_error "500 Internal Server Error" "data dir unavailable"
+  exit 0
+fi
+
+case $(uname -s) in
+  Linux)
+    if ! command -v flock >/dev/null 2>&1; then
+      cgi_error "500 Internal Server Error" "flock unavailable"
+      exit 0
+    fi
+    if ! flock --version 2>/dev/null | grep -q 'util-linux'; then
+      cgi_error "500 Internal Server Error" "util-linux flock required"
+      exit 0
+    fi
+    flock -E 75 -w "$timeout" "$lock" awk -f "$script"
+    result=$?
+    ;;
+  Darwin)
+    if [ -n "${AWKWARD_LOCKF:-}" ]; then
+      lockf_command=$AWKWARD_LOCKF
+    elif [ -x /opt/pkg/bin/lockf ]; then
+      lockf_command=/opt/pkg/bin/lockf
+    else
+      lockf_command=$(command -v lockf 2>/dev/null || true)
+    fi
+    if [ -z "$lockf_command" ] || [ ! -x "$lockf_command" ]; then
+      cgi_error "500 Internal Server Error" "lockf unavailable"
+      exit 0
+    fi
+    "$lockf_command" -k -s -t "$timeout" "$lock" awk -f "$script"
+    result=$?
+    ;;
+  *)
+    cgi_error "500 Internal Server Error" "unsupported lock platform"
+    exit 0
+    ;;
+esac
+
+case "$result" in
+  0)
+    exit 0
+    ;;
+  75)
+    busy
+    exit 0
+    ;;
+  *)
+    cgi_error "500 Internal Server Error" "awk execution failed"
+    exit 0
+    ;;
+esac

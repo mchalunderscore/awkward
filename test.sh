@@ -18,6 +18,27 @@ done
 wait
 env INCREM_DATA_DIR="$count_dir" REQUEST_METHOD=GET QUERY_STRING="key=$key" ./cgi-bin/increment.awk | grep -q ">11<"
 
+# A persistent lock file is only an identity; without a holder it must not block.
+test -f "$count_dir/.increment.flock"
+env INCREM_DATA_DIR="$count_dir" REQUEST_METHOD=GET QUERY_STRING="key=$key" ./cgi-bin/increment.awk | grep -q ">11<"
+
+# A live holder must make another request time out cleanly.
+ready="$count_dir/holder-ready"
+AWKWARD_LOCK_READY="$ready" ./locked-awk "$count_dir/.increment.flock" tests/hold-lock.awk >/dev/null &
+holder=$!
+i=0
+while [ ! -f "$ready" ] && [ "$i" -lt 50 ]; do
+  sleep 0.05
+  i=$((i + 1))
+done
+test -f "$ready"
+env AWKWARD_LOCK_TIMEOUT=1 INCREM_DATA_DIR="$count_dir" REQUEST_METHOD=GET QUERY_STRING="key=$key" ./cgi-bin/increment.awk | grep -q "503 Service Unavailable"
+wait "$holder"
+
+# A crashed AWK holder must release its kernel lock automatically.
+./locked-awk "$count_dir/.increment.flock" tests/crash-lock.awk | grep -q "500 Internal Server Error"
+env INCREM_DATA_DIR="$count_dir" REQUEST_METHOD=GET QUERY_STRING="key=$key" ./cgi-bin/increment.awk | grep -q ">11<"
+
 env PLACE_DATA_DIR="$place_dir" REQUEST_METHOD=GET QUERY_STRING="" ./cgi-bin/place.awk | grep -q "Location: /"
 env PLACE_DATA_DIR="$place_dir" REQUEST_METHOD=GET QUERY_STRING="x=2&y=3&c=R" ./cgi-bin/place.awk | grep -q "405 Method Not Allowed"
 env PLACE_DATA_DIR="$place_dir" REQUEST_METHOD=POST QUERY_STRING="x=2&y=3&c=R" ./cgi-bin/place.awk | grep -q "ok"

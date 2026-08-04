@@ -10,6 +10,13 @@ It serves three small things:
 
 ## Run
 
+Linux requires the `flock` command from util-linux. On macOS, local tests use
+the `lockf` package from pkgsrc instead:
+
+```sh
+sudo /opt/pkg/bin/pkgin install lockf
+```
+
 ```sh
 ./serve.sh
 ```
@@ -58,3 +65,5 @@ Runtime data is stored in:
 - `guestbook/`
 
 These directories should be writable by the user running the CGI server.
+The `.flock` files in them are persistent lock identities, not held locks;
+the kernel releases a held lock automatically when its process exits.
